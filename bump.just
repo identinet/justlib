@@ -48,4 +48,13 @@ bump LEVEL="patch" BUILDNR="":
     if $is_jj_repo { jj sign; jj tag set $new_tag; jj tag track $new_tag } else { git tag -s -m $new_tag $new_tag }
     if $is_jj_repo { jj bookmark advance -t @-; jj git push --tracked } else { git push --atomic origin refs/heads/main $"refs/tags/($new_tag)" }
     let is_github = do {git remote get-url origin} | complete | $in.stdout | str trim | str contains github.com
-    if $is_github { git cliff --strip all --current | gh release create -F - $new_tag } else { "Not creating a gitub release" }
+    let github_repo = $env | default "" GITHUB_REPO | get GITHUB_REPO
+    if $is_github {
+      git cliff --strip all --current | gh release create -F - $new_tag
+    } else if ($github_repo | is-not-empty) {
+      # waiting for commit to propagate
+      sleep 5sec
+      git cliff --strip all --current | gh release create -R $github_repo -F - $new_tag
+    } else {
+      "Not creating a gitub release"
+    }
