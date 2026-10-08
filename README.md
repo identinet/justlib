@@ -21,7 +21,7 @@ focused on software development and continuous integration.
 ## Usage
 
 1. Clone repository as a submodule:
-   `git submodule add https://github.com/identinet/justlib.git`
+   `git submodule add -b main https://github.com/identinet/justlib.git`
 2. Import library into your `Justfile`, see [examples](#examples).
    - Hint: The recipes are split into multiple files that can be imported
      individually.
