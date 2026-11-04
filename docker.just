@@ -13,7 +13,7 @@ docker-build: githooks
         exit 0
     }
     let manifest = (open "{{ MANIFEST }}")
-    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace '+' '-')"
+    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace -a '+' '-')"
     print -e $"Building image ($image)"
     # INFO: ?submodules=1# is required, see https://discourse.nixos.org/t/get-nix-flake-to-include-git-submodule/30324/3
     # Due to a bug, TMPDIR must be unset when running nix build inside a nix develop shell https://github.com/NixOS/nix/issues/10753
@@ -29,7 +29,7 @@ docker-load: docker-build
         exit 0
     }
     let manifest = (open "{{ MANIFEST }}")
-    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace '+' '-')"
+    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace -a '+' '-')"
     let mimetype = file -L -i result | parse --regex "result: (?P<mimetype>[^;]+)" | $in.0.mimetype
     # if $mimetype == "application/gzip" { cat ./result } else { ./result } | docker load
     if $mimetype == "application/gzip" { cat ./result } else { ./result } | skopeo copy docker-archive:/dev/stdin $"docker-daemon:($image)"
@@ -41,7 +41,7 @@ docker-run NOREBUILD=env("NOREBUILD", ""):
     $env.NOREBUILD = "{{ NOREBUILD }}"
     just docker-load
     let manifest = (open "{{ MANIFEST }}")
-    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace '+' '-')"
+    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace -a '+' '-')"
     let cmd = [docker run -P --name $manifest.name -it --rm $image]
     print -e (["Executing:", ...$cmd] | str join " ")
     run-external $cmd
@@ -53,7 +53,7 @@ docker-run-sh NOREBUILD=env("NOREBUILD", "") CMD="/bin/sh":
     $env.NOREBUILD = "{{ NOREBUILD }}"
     just docker-load
     let manifest = (open "{{ MANIFEST }}")
-    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace '+' '-')"
+    let image = $"($manifest.registry.name)/($manifest.name):($manifest.version | str replace -a '+' '-')"
     let cmd = [docker run -P --name $manifest.name -it --rm --entrypoint "{{ CMD }}" $image]
     print -e (["Executing:" ...$cmd] | str join " ")
     run-external $cmd
@@ -78,9 +78,9 @@ docker-inspect-registry:
     #!/usr/bin/env nu
     let manifest = (open "{{ MANIFEST }}")
     let image = $"($manifest.registry.name)/($manifest.name)"
-    print -e (["Executing:" skopeo inspect $"docker://($image):($manifest.version | str replace '+' '-')"] | str join " ")
-    let data = skopeo inspect $"docker://($image):($manifest.version | str replace '+' '-')" | from json
-    $data | merge { Image: $"($image):($manifest.version | str replace '+' '-')@($data | get -o Digest)" } | table -e -w 200
+    print -e (["Executing:" skopeo inspect $"docker://($image):($manifest.version | str replace -a '+' '-')"] | str join " ")
+    let data = skopeo inspect $"docker://($image):($manifest.version | str replace -a '+' '-')" | from json
+    $data | merge { Image: $"($image):($manifest.version | str replace -a '+' '-')@($data | get -o Digest)" } | table -e -w 200
 
 # Push image
 [group('ci')]
@@ -89,7 +89,7 @@ docker-push: docker-build
     let manifest = (open "{{ MANIFEST }}")
     let image = $"($manifest.registry.name)/($manifest.name)"
     let mimetype = file -L -i result | parse --regex "result: (?P<mimetype>[^;]+)" | $in.0.mimetype
-    if $mimetype == "application/gzip" { cat ./result } else { ./result } | skopeo copy docker-archive:/dev/stdin $"docker://($image):($manifest.version | str replace '+' '-')"
+    if $mimetype == "application/gzip" { cat ./result } else { ./result } | skopeo copy docker-archive:/dev/stdin $"docker://($image):($manifest.version | str replace -a '+' '-')"
     just docker-inspect-registry
 
 # Build application and pushes image - run `just bump` first
