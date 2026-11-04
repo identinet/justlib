@@ -11,8 +11,9 @@ export GIT_CLIFF_CONFIG := if path_exists(justfile_directory() / "cliff.toml") =
 # Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta,
 # build and rc suffixes).
 [group('release')]
-bump LEVEL="patch" BUILD="":
+bump LEVEL="patch" BUILDNR="":
     #!/usr/bin/env nu
+    use std/log
     def dbg [] {
       let d = $in
       print $"data: ($d)"
@@ -21,22 +22,22 @@ bump LEVEL="patch" BUILD="":
     let is_jj_repo = if (do -i {jj workspace root} | complete).exit_code == 0 { true } else { false }
     let is_main = if $is_jj_repo { do {jj log -r "trunk()::@" -T '"1\n"' --no-graph} | complete | $in.stdout | lines | length | $in > 0} else { do {git rev-parse --abbrev-ref HEAD} | complete | $in.stdout | str trim | $in in [main master] }
     if (not $is_main) {
-      print -e "ERROR: A new release can only be created on the main branch."
+      log error "A new release can only be created on the main branch."
       exit 1
     }
     # let is_empty = if $is_jj_repo { do {jj log -r @ -T 'if(empty, "empty")' --no-graph} | complete | $in.stdout ==
     # "empty" } else { do {git status --porcelain} | complete | $in.stdout | lines | length | $in == 0 }
     let is_empty = do {git status --porcelain} | complete | $in.stdout | lines | length | $in == 0
     if (not $is_empty) {
-      print -e "ERROR: Repository contains uncommited changes."
+      log error "Repository contains uncommited changes."
       exit 1
     }
     let manifest = "{{ MANIFEST }}"
     let current_version = open $manifest | $in.version | into semver | to text
-    let new_version = $current_version | semver bump "{{ LEVEL }}" -b "{{ BUILD }}" | to text
-    print "\nChangelog:\n"
+    let new_version = $current_version | semver bump "{{ LEVEL }}" -b (if ("{{ BUILDNR }}" | is-not-empty) { "build.{{ BUILDNR }}" } else { "" }) | to text
+    log info "\nChangelog:\n"
     git cliff --strip all -u -t $new_version
-    input -s $"Version will be bumped from ($current_version) to ($new_version)\nPress enter to confirm.\n"
+    input -s $"\nVersion will be bumped from ($current_version) to ($new_version)\nPress enter to confirm.\n"
     open $manifest | upsert version $new_version | save -f $manifest
     just _bump_files $current_version $new_version
     git cliff -t $new_version -o CHANGELOG.md
