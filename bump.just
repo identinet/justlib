@@ -40,7 +40,7 @@ bump LEVEL="patch" BUILDNR="":
     input -s $"\nVersion will be bumped from ($current_version) to ($new_version)\nPress enter to confirm.\n"
     open $manifest | upsert version $new_version | save -f $manifest
     just _bump_files $current_version $new_version
-    git cliff -t $new_version -o CHANGELOG.md
+    git cliff -t $new_version -o - | save -f CHANGELOG.md
     if not $is_jj_repo { git add -A }
     let msg = $"Release version ($new_version)"
     if $is_jj_repo { jj describe -m $msg } else { git commit -n -m $msg }
