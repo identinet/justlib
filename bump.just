@@ -8,9 +8,10 @@ import './_manifest.just'
 export GIT_CLIFF_REPO_URL := replace_regex(replace_regex(`git config --get remote.origin.url`, '^git@', 'https://'), '\.git$', '')
 export GIT_CLIFF_CONFIG := if path_exists(justfile_directory() / "cliff.toml") == "true" { justfile_directory() / "cliff.toml" } else { source_directory() / "cliff.toml" }
 
-# Bump version. LEVEL can be one of: major, minor, patch, premajor, preminor, prepatch, or prerelease.
+# Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta,
+# build and rc suffixes).
 [group('release')]
-bump LEVEL="patch" NEW_VERSION="":
+bump LEVEL="patch" BUILD="":
     #!/usr/bin/env nu
     def dbg [] {
       let d = $in
@@ -30,11 +31,9 @@ bump LEVEL="patch" NEW_VERSION="":
       print -e "ERROR: Repository contains uncommited changes."
       exit 1
     }
-    # str replace -r "-.*" "" - strips git's automatic prerelease version
     let manifest = "{{ MANIFEST }}"
-    # let current_version = (git describe | str replace -r "-.*" "" | deno run npm:semver $in)
-    let current_version = open $manifest | $in.version |  deno run npm:semver $in
-    let new_version = if "{{ NEW_VERSION }}" == "" {$current_version | deno run npm:semver -i "{{ LEVEL }}" $in | lines | get 0} else {"{{ NEW_VERSION }}"}
+    let current_version = open $manifest | $in.version | into semver | to text
+    let new_version = $current_version | semver bump "{{ LEVEL }}" -b "{{ BUILD }}" | to text
     print "\nChangelog:\n"
     git cliff --strip all -u -t $new_version
     input -s $"Version will be bumped from ($current_version) to ($new_version)\nPress enter to confirm.\n"
