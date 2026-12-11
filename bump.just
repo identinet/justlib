@@ -9,7 +9,7 @@ export GIT_CLIFF_REPO_URL := replace_regex(replace_regex(`git config --get remot
 export GIT_CLIFF_CONFIG := if path_exists(justfile_directory() / "cliff.toml") == "true" { justfile_directory() / "cliff.toml" } else { source_directory() / "cliff.toml" }
 
 # Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta,
-# build and rc suffixes).
+# build and rc suffixes) or directly the desired version number.
 [group('release')]
 bump LEVEL="patch" BUILDNR="":
     #!/usr/bin/env nu
@@ -19,6 +19,9 @@ bump LEVEL="patch" BUILDNR="":
       print $"data: ($d)"
       $d
     }
+    let level = "{{ LEVEL }}"
+    let buildnr = "{{ BUILDNR }}"
+    let manifest = "{{ MANIFEST }}"
     let is_jj_repo = if (do -i {jj workspace root} | complete).exit_code == 0 { true } else { false }
     let is_main = if $is_jj_repo { do {jj log -r "trunk()::@" -T '"1\n"' --no-graph} | complete | $in.stdout | lines | length | $in > 0} else { do {git rev-parse --abbrev-ref HEAD} | complete | $in.stdout | str trim | $in in [main master] }
     if (not $is_main) {
@@ -32,9 +35,12 @@ bump LEVEL="patch" BUILDNR="":
       log error "Repository contains uncommited changes."
       exit 1
     }
-    let manifest = "{{ MANIFEST }}"
     let current_version = open $manifest | $in.version | into semver | to text
-    let new_version = $current_version | semver bump "{{ LEVEL }}" -b (if ("{{ BUILDNR }}" | is-not-empty) { "build.{{ BUILDNR }}" } else { "" }) | to text
+    let new_version = if not ($level in [major, minor, patch, alpha, beta, rc, release]) {
+      $level
+    } else {
+      $current_version | semver bump $level
+    } | semver bump release -b (if ($buildnr | is-not-empty) { $"build.($buildnr)" } else { "" }) | to text
     log info "\nChangelog:\n"
     git cliff --strip all -u -t $new_version
     input -s $"\nVersion will be bumped from ($current_version) to ($new_version)\nPress enter to confirm.\n"
