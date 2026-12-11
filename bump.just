@@ -8,8 +8,7 @@ import './_manifest.just'
 export GIT_CLIFF_REPO_URL := replace_regex(replace_regex(`git config --get remote.origin.url`, '^git@', 'https://'), '\.git$', '')
 export GIT_CLIFF_CONFIG := if path_exists(justfile_directory() / "cliff.toml") == "true" { justfile_directory() / "cliff.toml" } else { source_directory() / "cliff.toml" }
 
-# Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta,
-# build and rc suffixes) or directly the desired version number.
+# Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta, build and rc suffixes) or directly the desired version number.
 [group('release')]
 bump LEVEL="patch" BUILDNR="":
     #!/usr/bin/env nu
