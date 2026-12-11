@@ -41,23 +41,25 @@ just --list -f lib.just
 ```
 Available recipes:
     [ci]
-    ci                                # CI pipeline task that will create a release of the package
-    docker-build                      # Build image
-    docker-inspect                    # Inspect image
-    docker-inspect-registry           # Inspect image in registry
-    docker-load                       # Load image locally
-    docker-push                       # Push image
-    docker-run                        # Run image locally
-    docker-run-sh                     # Run shell image locally
-    update-flake                      # Update flake
+    ci                                        # CI pipeline task that will create a release of the package
+    docker-build                              # Build image
+    docker-inspect                            # Inspect image
+    docker-inspect-registry                   # Inspect image in registry
+    docker-load                               # Load image locally
+    docker-ls                                 # List image conents without running the container
+    docker-push                               # Push image
+    docker-run NOREBUILD=env("NOREBUILD", "") # Run image locally
+    # Run shell image locally
+    docker-run-sh NOREBUILD=env("NOREBUILD", "") CMD="/bin/sh"
+    update-flake                              # Update flake
 
     [internal]
-    format                            # Format Justfile
-    githooks                          # Install git commit hooks
+    format                                    # Format Justfile
+    githooks                                  # Install git commit hooks
 
     [release]
-    bump LEVEL="patch" NEW_VERSION="" # Bump version. LEVEL can be one of: major, minor, patch, premajor, preminor, prepatch, or prerelease.
-    release                           # Build application and pushes image - run `just bump` first
+    bump LEVEL="patch" BUILDNR=""             # Bump version. LEVEL can be one of: major, minor, patch, alpha, beta, rc, release (release strips any alpha, beta, build and rc suffixes) or directly the desired version number.
+    release                                   # Build application and pushes image - run `just bump` first
 ```
 
 ### Mono repositories
